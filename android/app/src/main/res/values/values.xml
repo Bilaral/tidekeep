@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="widget_says">Your reef, with the next tasks. Tick them off right here.</string>
+  <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">#1F130F</item><item name="android:statusBarColor">#1F130F</item><item name="android:navigationBarColor">#120A08</item><item name="android:windowLightStatusBar">false</item><item name="android:colorAccent">#B5202B</item>
+  </style>
+</resources>

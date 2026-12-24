@@ -1,0 +1,19 @@
+plugins { id "com.android.application" }
+def key = file("tidekeep.jks")
+android {
+  namespace "app.tidekeep"
+  compileSdk 35
+  defaultConfig {
+    applicationId "app.tidekeep"
+    minSdk 26
+    targetSdk 35
+    versionCode((System.getenv("BUILD_NUMBER") ?: "1").toInteger())
+    versionName "1." + (System.getenv("BUILD_NUMBER") ?: "0")
+    // the web address of the app, set by the build from the repository's own name
+    resValue "string", "home", (System.getenv("HOME_URL") ?: "https://example.github.io/tidekeep/")
+  }
+  signingConfigs { own { if (key.exists()) { storeFile key; storePassword System.getenv("KEY_PASS"); keyAlias "tidekeep"; keyPassword System.getenv("KEY_PASS") } } }
+  buildTypes { release { minifyEnabled false; signingConfig key.exists() ? signingConfigs.own : signingConfigs.debug } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  lint { abortOnError true; disable "OldTargetApi", "GradleDependency", "SetJavaScriptEnabled" }
+}

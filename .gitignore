@@ -1,0 +1,5 @@
+*.jks
+*.apk
+build/
+.gradle/
+tidekeep-backup*.json

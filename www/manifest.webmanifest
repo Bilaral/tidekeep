@@ -1,0 +1,47 @@
+{
+ "id": "./",
+ "name": "Tidekeep",
+ "short_name": "Tidekeep",
+ "description": "Your tasks as fish and corals",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#F1E6D8",
+ "theme_color": "#1F130F",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-192-mask.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Just the tank",
+   "url": "./#tank"
+  },
+  {
+   "name": "Tasks",
+   "url": "./#tasks"
+  }
+ ]
+}

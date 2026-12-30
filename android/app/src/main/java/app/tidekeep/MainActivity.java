@@ -11,6 +11,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
@@ -94,7 +95,7 @@ public class MainActivity extends Activity {
 
   private void take(Intent i) {
     String id = i.getStringExtra("task");
-    if (Store.safe(id)) wanted = id;
+    if (Store.safe(id) || "#mind".equals(id)) wanted = id;
     if (i.getBooleanExtra("tank", false)) wanted = "#tank";
     openWanted();
   }
@@ -102,13 +103,13 @@ public class MainActivity extends Activity {
   private void openWanted() {
     if (wanted == null || web.getUrl() == null || !web.getUrl().startsWith(home)) return;
     String w = wanted; wanted = null;
-    String js = w.equals("#tank") ? "location.hash='tank'" : "(function f(n){try{if(window.TK_open&&window.TK_ready)return TK_open('" + w + "')}catch(e){}if(n)setTimeout(f,250,n-1)})(60)";
+    String js = w.startsWith("#") ? "location.hash='" + w.substring(1) + "'" : "(function f(n){try{if(window.TK_open&&window.TK_ready)return TK_open('" + w + "')}catch(e){}if(n)setTimeout(f,250,n-1)})(60)";
     web.evaluateJavascript(js, null);
   }
 
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); }
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); }
+  @Override protected void onResume() { super.onResume(); web.onResume(); if (RingService.ringing != null) startActivity(new Intent(this, RingActivity.class)); }
   @Override protected void onPause() { super.onPause(); web.onPause(); }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
@@ -152,6 +153,24 @@ public class MainActivity extends Activity {
       if (getSystemService(NotificationManager.class).areNotificationsEnabled()) return "granted";
       return Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !Store.prefs(MainActivity.this).getBoolean("asked", false) ? "prompt" : "denied";
     }
+    /** What still stands between an alarm and waking you: "ok", or the first thing to allow. */
+    @JavascriptInterface public String alarmState() {
+      NotificationManager m = getSystemService(NotificationManager.class);
+      if (!m.areNotificationsEnabled()) return "notify";
+      if (!Alarms.allowed(MainActivity.this)) return "exact";
+      return Build.VERSION.SDK_INT >= 34 && !m.canUseFullScreenIntent() ? "full" : "ok";
+    }
+    @JavascriptInterface public void askAlarm() {
+      String s = alarmState();
+      if (s.equals("ok")) return;
+      if (s.equals("notify") && canNotify().equals("prompt")) { askNotify(); return; }
+      Intent i = s.equals("exact") && Build.VERSION.SDK_INT >= 31 ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName()))
+          : s.equals("full") && Build.VERSION.SDK_INT >= 34 ? new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName()))
+          : new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+      runOnUiThread(() -> { try { startActivity(i); } catch (ActivityNotFoundException e) { /* this phone has no such page */ } });
+    }
+    /** Rings in ten seconds, to try it with the screen off. */
+    @JavascriptInterface public void tryAlarm() { Alarms.snooze(MainActivity.this, "This is what your alarms sound like", 10_000L); }
     @JavascriptInterface public void askNotify() {
       Store.prefs(MainActivity.this).edit().putBoolean("asked", true).apply();
       if (Build.VERSION.SDK_INT >= 33) runOnUiThread(() -> requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTIFY));

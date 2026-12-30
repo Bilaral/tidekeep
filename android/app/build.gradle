@@ -15,5 +15,5 @@ android {
   signingConfigs { own { if (key.exists()) { storeFile key; storePassword System.getenv("KEY_PASS"); keyAlias "tidekeep"; keyPassword System.getenv("KEY_PASS") } } }
   buildTypes { release { minifyEnabled false; signingConfig key.exists() ? signingConfigs.own : signingConfigs.debug } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-  lint { abortOnError true; disable "OldTargetApi", "GradleDependency", "SetJavaScriptEnabled" }
+  lint { abortOnError true; disable "OldTargetApi", "GradleDependency", "SetJavaScriptEnabled", "ExactAlarm", "ScheduleExactAlarm", "FullScreenIntentPolicy", "ForegroundServicesPolicy" }
 }

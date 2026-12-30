@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.List;
 /** Wakes up for the next thing only: a task's time, the daily summary, or midnight, when "Tomorrow" becomes "Today". */
 public class Clock extends BroadcastReceiver {
   @Override public void onReceive(Context c, Intent i) {
+    if (Alarms.RING.equals(i.getAction())) { Alarms.ring(c); return; }
     if ("app.tidekeep.TICK".equals(i.getAction())) say(c);
     TankWidget.redraw(c);
     next(c);
@@ -28,8 +30,11 @@ public class Clock extends BroadcastReceiver {
     LocalDateTime now = LocalDateTime.now(), at = now.toLocalDate().plusDays(1).atTime(0, 0, 5), d = now.toLocalDate().atTime(Store.daily(c));
     if (d.isAfter(now) && d.isBefore(at)) at = d;
     for (Store.Task t : Store.open(c)) if (Store.day(t) != null && Store.clock(t) != null) { LocalDateTime x = Store.day(t).atTime(Store.clock(t)); if (x.isAfter(now) && x.isBefore(at)) at = x; }
+    LocalDateTime k = Alarms.nextCheck(c, now);
+    if (k != null && k.isBefore(at)) at = k;
     PendingIntent p = PendingIntent.getBroadcast(c, 1, new Intent(c, Clock.class).setAction("app.tidekeep.TICK"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms(at), p);
+    Alarms.set(c);
   }
 
   /** Everything that came up since the last wake, but never older than six hours. */
@@ -42,8 +47,9 @@ public class Clock extends BroadcastReceiver {
     for (Store.Task t : all) {
       LocalDate d = Store.day(t);
       if (d != null && !d.isAfter(today)) due.add(t);
-      if (d != null && Store.clock(t) != null) { long x = ms(d.atTime(Store.clock(t))); if (x > last && x <= now) post(c, t.id.hashCode(), t.title, "Due now", t.id); }
+      if (d != null && Store.clock(t) != null) { long x = ms(d.atTime(Store.clock(t))); if (x > last && x <= now && !Alarms.has(c, t.id, d.atTime(Store.clock(t)))) post(c, t.id.hashCode(), t.title, "Due now", t.id); }
     }
+    for (LocalTime k : Alarms.checks(c)) { long x = ms(today.atTime(k)); if (x > last && x <= now) { post(c, 3, "Time to check in", "How are you doing?", "#mind"); break; } }
     long d = ms(today.atTime(Store.daily(c)));
     if (d > last && d <= now && !due.isEmpty()) {
       StringBuilder s = new StringBuilder();
